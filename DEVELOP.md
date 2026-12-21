@@ -19,8 +19,8 @@ under "Testing" in README.md.
 CI
 ---
 
-`.github/workflows/ci.yml` runs on every pull request and push to `master`. It runs the unit tests and archives the
-release build (signed ad hoc), then checks it with `release/verify-app.sh`.
+`.github/workflows/ci.yml` runs the unit tests on every pull request and push to `master`. Release builds only
+happen in the release workflows below.
 
 Release
 --------
