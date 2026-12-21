@@ -30,6 +30,8 @@ class EventLoopEventCallBackTests: XCTestCase {
         
         // Need to close the windows because the active window supports testing the action.
         NSApplication.shared.keyWindow?.close()
+        
+        resetFingerCount()
     }
     
     override func tearDown() {
@@ -144,7 +146,7 @@ class EventLoopEventCallBackTests: XCTestCase {
             nil,
             eventCallback(proxy: CGEventTapProxy(bitPattern: 1)!, type: event.type, event: event, refcon: nil)?.takeUnretainedValue()
         )
-        XCTAssertEqual(0, MockCGEvent.events.count)
+        checkKeyEvent()
     }
     
     func testRightMouseUp() {
@@ -161,7 +163,7 @@ class EventLoopEventCallBackTests: XCTestCase {
             eventCallback(proxy: CGEventTapProxy(bitPattern: 1)!, type: event.type, event: event, refcon: nil)?.takeUnretainedValue()
         )
         
-        checkKeyEvent()
+        XCTAssertEqual(0, MockCGEvent.events.count)
     }
     
     func testOtherMouseDown() {
@@ -179,7 +181,7 @@ class EventLoopEventCallBackTests: XCTestCase {
             nil,
             eventCallback(proxy: CGEventTapProxy(bitPattern: 1)!, type: event.type, event: event, refcon: nil)?.takeUnretainedValue()
         )
-        XCTAssertEqual(0, MockCGEvent.events.count)
+        checkKeyEvent()
     }
     
     func testOtherMouseUp() {
@@ -198,7 +200,7 @@ class EventLoopEventCallBackTests: XCTestCase {
             eventCallback(proxy: CGEventTapProxy(bitPattern: 1)!, type: event.type, event: event, refcon: nil)?.takeUnretainedValue()
         )
         
-        checkKeyEvent()
+        XCTAssertEqual(0, MockCGEvent.events.count)
     }
     
     func testFingerNotConfigured() {

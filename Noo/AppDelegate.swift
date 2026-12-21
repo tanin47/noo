@@ -172,7 +172,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem = item
     }
     
+    // When the app hosts unit tests, we don't install the event tap or show any window: CI machines don't grant
+    // Accessibility, and the "Accessibility is off" alert would block and then quit the test host.
+    static let isRunningTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    
     func applicationDidBecomeActive(_ notification: Notification) {
+        if AppDelegate.isRunningTests { return }
         // App is activated by user double-clicking on the binary.
         statusItem!.isVisible = true;
         showSettings()
@@ -180,6 +185,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupStatusItem()
+        if AppDelegate.isRunningTests { return }
         setupEventLoop()
         
         let event = NSAppleEventManager.shared().currentAppleEvent

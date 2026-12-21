@@ -17,6 +17,8 @@
 		F3B80EA3245662E0007431E6 /* EventLoop.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3B80EA2245662E0007431E6 /* EventLoop.swift */; };
 		F3B80EA724567AA6007431E6 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3B80EA624567AA6007431E6 /* main.swift */; };
 		F3E29B652478C93A0098AE9A /* EventLoopRespondToTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E29B642478C93A0098AE9A /* EventLoopRespondToTests.swift */; };
+		A1B2C3D40000000000000003 /* ConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000004 /* ConfigTests.swift */; };
+		A1B2C3D40000000000000001 /* EventTapRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000002 /* EventTapRecoveryTests.swift */; };
 		F3E29B672478CA4C0098AE9A /* EventLoopEventCallBackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E29B662478CA4C0098AE9A /* EventLoopEventCallBackTests.swift */; };
 		F3E29B692478CCC40098AE9A /* Mocks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E29B682478CCC40098AE9A /* Mocks.swift */; };
 		F3E29B6B2478E8A50098AE9A /* NooUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3E29B6A2478E8A50098AE9A /* NooUITests.swift */; };
@@ -60,6 +62,8 @@
 		F3B80EA2245662E0007431E6 /* EventLoop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLoop.swift; sourceTree = "<group>"; };
 		F3B80EA624567AA6007431E6 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		F3E29B642478C93A0098AE9A /* EventLoopRespondToTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLoopRespondToTests.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000004 /* ConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigTests.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000002 /* EventTapRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventTapRecoveryTests.swift; sourceTree = "<group>"; };
 		F3E29B662478CA4C0098AE9A /* EventLoopEventCallBackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventLoopEventCallBackTests.swift; sourceTree = "<group>"; };
 		F3E29B682478CCC40098AE9A /* Mocks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mocks.swift; sourceTree = "<group>"; };
 		F3E29B6A2478E8A50098AE9A /* NooUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NooUITests.swift; sourceTree = "<group>"; };
@@ -136,6 +140,8 @@
 				F3383A4F23BD172B00EECE6C /* Info.plist */,
 				F377AF9224739FB600175F1A /* EventLoopTriggerTests.swift */,
 				F3E29B642478C93A0098AE9A /* EventLoopRespondToTests.swift */,
+				A1B2C3D40000000000000004 /* ConfigTests.swift */,
+				A1B2C3D40000000000000002 /* EventTapRecoveryTests.swift */,
 				F3E29B662478CA4C0098AE9A /* EventLoopEventCallBackTests.swift */,
 				F3E29B682478CCC40098AE9A /* Mocks.swift */,
 			);
@@ -309,6 +315,8 @@
 				F377AF9324739FB600175F1A /* EventLoopTriggerTests.swift in Sources */,
 				F3E29B672478CA4C0098AE9A /* EventLoopEventCallBackTests.swift in Sources */,
 				F3E29B652478C93A0098AE9A /* EventLoopRespondToTests.swift in Sources */,
+				A1B2C3D40000000000000003 /* ConfigTests.swift in Sources */,
+				A1B2C3D40000000000000001 /* EventTapRecoveryTests.swift in Sources */,
 				F3E29B692478CCC40098AE9A /* Mocks.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

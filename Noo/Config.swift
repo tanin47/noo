@@ -10,6 +10,10 @@ import Cocoa
 import os.log
 import Carbon.HIToolbox.Events
 
+public enum ShortcutDecodingError: Error {
+    case malformed(String)
+}
+
 public class Shortcut: NSObject {
     
     let id: String
@@ -48,15 +52,18 @@ public class Shortcut: NSObject {
     }
     
     public static func decode(_ id: String, _ dict: [String: Any]) throws -> Shortcut {
-        return Shortcut(
-            id: id,
-            key: dict["key"] as! String,
-            enabled: dict["enabled"] as! Bool,
-            cmd: dict["cmd"] as! Bool,
-            ctrl: dict["ctrl"] as! Bool,
-            option: dict["option"] as! Bool,
-            shift: dict["shift"] as! Bool
-        )
+        guard
+            let key = dict["key"] as? String,
+            let enabled = dict["enabled"] as? Bool,
+            let cmd = dict["cmd"] as? Bool,
+            let ctrl = dict["ctrl"] as? Bool,
+            let option = dict["option"] as? Bool,
+            let shift = dict["shift"] as? Bool
+        else {
+            throw ShortcutDecodingError.malformed(id)
+        }
+        
+        return Shortcut(id: id, key: key, enabled: enabled, cmd: cmd, ctrl: ctrl, option: option, shift: shift)
     }
   
 }
@@ -201,13 +208,12 @@ class Config: NSObject {
         for id in Config.IDS {
             let value = Config.MAPPINGS[id]
             
-            if let shortcut = value as? [String: Any] {
-                do {
-                    try gestures[id] = Shortcut.decode(id, shortcut)
-                } catch {
-                    os_log("Error reading %@: %@", id, shortcut)
-                }
+            if let shortcut = value as? [String: Any], let decoded = try? Shortcut.decode(id, shortcut) {
+                gestures[id] = decoded
             } else {
+                if value != nil {
+                    os_log("Error reading the mapping of %@. Resetting it.", id)
+                }
                 gestures[id] = Shortcut(id: id, key: "0", enabled: false, cmd: false, ctrl: false, option: false, shift: false)
             }
         }
