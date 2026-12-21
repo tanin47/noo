@@ -19,36 +19,37 @@ public var CGEventClass: NooCGEventBase.Type = NooCGEvent.self
 public var NSWorkspaceClass: NSWorkspace.Type = NSWorkspace.self
 public var NSEventClass: NooNSEventBase.Type = NooNSEvent.self
 
+// A finger count older than this is considered stale and is reset.
+// This guards against the reset timer being delayed (e.g. App Nap or sleep/wake),
+// which would otherwise leave `currentFingerCount` stuck and ignore all subsequent gestures.
+let FINGER_COUNT_STALE_INTERVAL: TimeInterval = 0.5
+var currentFingerCountSetAt: Date = Date.distantPast
+
 func eventCallback(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, refcon: UnsafeMutableRawPointer?) -> Unmanaged<CGEvent>? {
-    let accessibilityEnabled = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeRetainedValue() as NSString: false] as NSDictionary);
-    
-    if (!accessibilityEnabled) {
-        CGEventClass.tapEnable(tap: eventTap!, enable: false)
-        CFRunLoopRemoveSource(CFRunLoopGetCurrent(), eventLoop!, CFRunLoopMode.commonModes)
-        
-        let alert = NSAlert()
-        alert.messageText = "Accessibility has been turned off"
-        alert.informativeText = "Noo will quit. Please grant Accessibility and start Noo again."
-        alert.alertStyle = .warning
-        alert.addButton(withTitle: "Quit Noo")
-        alert.runModal()
-        NSApp.terminate(nil)
-        
+    // macOS disables the tap when the callback is too slow (timeout) or when secure input / sleep-wake
+    // happens (user input). In both cases, we must re-enable it, or Noo silently stops working.
+    if (type == CGEventType.tapDisabledByTimeout || type == CGEventType.tapDisabledByUserInput) {
+        NSLog("Noo's event tap was disabled (type: %d). Re-enabling it.", type.rawValue)
+        if let tap = eventTap {
+            CGEventClass.tapEnable(tap: tap, enable: true)
+        }
         return Unmanaged.passUnretained(event)
     }
     
-    if (type == CGEventType.tapDisabledByTimeout) {
-        CGEventClass.tapEnable(tap: eventTap!, enable: true)
+    guard let nsEvent = NSEventClass.init(cgEvent: event) else {
         return Unmanaged.passUnretained(event)
     }
-    
-    let nsEvent = NSEventClass.init(cgEvent: event)
     
     if (nsEvent.type == NSEvent.EventType.gesture) {
         let latestTouchCount = nsEvent.touches(matching: NSTouch.Phase.stationary, in: nil).count
         
+        if (currentFingerCount != 0 && Date().timeIntervalSince(currentFingerCountSetAt) > FINGER_COUNT_STALE_INTERVAL) {
+            resetFingerCount()
+        }
+        
         if (currentFingerCount < latestTouchCount && latestTouchCount >= 3) {
             currentFingerCount = latestTouchCount;
+            currentFingerCountSetAt = Date()
 
             let id = "finger-\(latestTouchCount)"
             
@@ -62,7 +63,8 @@ func eventCallback(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, re
                 
                 latestTimerId += 1
                 let timerId = latestTimerId;
-                timer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false, block: { (_: Timer) in
+                // Use the common modes so the timer still fires while e.g. the status menu is open.
+                let newTimer = Timer(timeInterval: 0.2, repeats: false, block: { (_: Timer) in
                     if (timerId != latestTimerId) { return; }
                     
                     if (currentFingerCount == latestTouchCount) {
@@ -75,6 +77,8 @@ func eventCallback(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, re
                     
                     currentFingerCount = 0;
                 })
+                RunLoop.current.add(newTimer, forMode: .common)
+                timer = newTimer
                 return nil
             }
 
@@ -120,6 +124,30 @@ func eventCallback(proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, re
     }
     
     return Unmanaged.passUnretained(event);
+}
+
+func resetFingerCount() {
+    timer?.invalidate()
+    timer = nil
+    latestTimerId += 1 // Prevent a delayed timer from firing a stale shortcut.
+    currentFingerCount = 0
+}
+
+func handleAccessibilityRevoked() {
+    if let tap = eventTap {
+        CGEventClass.tapEnable(tap: tap, enable: false)
+    }
+    if let source = eventLoop {
+        CFRunLoopRemoveSource(CFRunLoopGetCurrent(), source, CFRunLoopMode.commonModes)
+    }
+    
+    let alert = NSAlert()
+    alert.messageText = "Accessibility has been turned off"
+    alert.informativeText = "Noo will quit. Please grant Accessibility and start Noo again."
+    alert.alertStyle = .warning
+    alert.addButton(withTitle: "Quit Noo")
+    alert.runModal()
+    NSApp.terminate(nil)
 }
 
 func respondTo(_ id: String) -> Bool {

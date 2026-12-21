@@ -68,6 +68,49 @@ class EventLoopEventCallBackTests: XCTestCase {
         )
     }
     
+    func testDisabledByUserInput() {
+        let event = CGEvent.init(keyboardEventSource: nil, virtualKey: 0, keyDown: false)!
+        XCTAssertEqual(
+            event,
+            eventCallback(proxy: CGEventTapProxy(bitPattern: 1)!, type: CGEventType.tapDisabledByUserInput, event: event, refcon: nil)?.takeUnretainedValue()
+        )
+        if eventTap != nil {
+            XCTAssertEqual(true, MockCGEvent.tapEnableInvoked?.enable)
+        }
+    }
+    
+    func testStaleFingerCountIsReset() {
+        AppDelegate.CONFIG.gestures["finger-3"] = Shortcut(
+           id: "finger-3",
+           key: "F3",
+           enabled: true,
+           cmd: true
+       )
+        AppDelegate.CONFIG.gestures["finger-4"]!.enabled = false
+        AppDelegate.CONFIG.gestures["finger-5"]!.enabled = false
+        
+        class MockNSEvent: NooNSEventBase {
+            required init(cgEvent: CGEvent) {}
+            var type: NSEvent.EventType { get { return NSEvent.EventType.gesture } }
+            var buttonNumber: Int { get { return 0 } }
+            func touches(matching phase: NSTouch.Phase, in view: NSView?) -> Set<NSTouch> {
+                return Set.init(arrayLiteral: NSTouch(), NSTouch(), NSTouch())
+            }
+        }
+        NSEventClass = MockNSEvent.self
+        
+        // Simulate a reset timer that never fired (e.g. delayed by App Nap or sleep).
+        latestTimerId += 1
+        currentFingerCount = 3
+        currentFingerCountSetAt = Date(timeIntervalSinceNow: -10)
+        
+        let event = CGEvent.init(keyboardEventSource: nil, virtualKey: 0, keyDown: false)!
+        XCTAssertNil(eventCallback(proxy: CGEventTapProxy(bitPattern: 1)!, type: event.type, event: event, refcon: nil)?.takeUnretainedValue())
+        
+        RunLoop.current.run(until: NSDate.init(timeIntervalSinceNow: 0.21) as Date)
+        checkKeyEvent()
+    }
+    
     func testLeftClick() {
         let event = CGEvent.init(mouseEventSource: nil, mouseType: CGEventType.leftMouseDown, mouseCursorPosition: CGPoint(), mouseButton: CGMouseButton.left)!
         XCTAssertEqual(
