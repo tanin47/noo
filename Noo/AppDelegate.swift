@@ -15,6 +15,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     
     var statusItem: NSStatusItem?;
     let window: NSWindow;
+    var healthCheckTimer: Timer?
     
     override init() {
         NSLog("Init Noo.app")
@@ -56,6 +57,53 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let accessibilityEnabled = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeRetainedValue() as NSString: true] as NSDictionary);
         NSLog("Noo can access Accessibility: %@", accessibilityEnabled ? "true" : "false");
         
+        if !createEventTap() {
+            NSLog("Unable to invoke CGEvent.tapCreate. Please enable Accessibility for Noo.app");
+            let alert = NSAlert()
+            alert.messageText = "Accessibility is off"
+            alert.informativeText = "Please grant Accessibility and start Noo again."
+            alert.alertStyle = .warning
+            alert.addButton(withTitle: "Open the Accessibility setting and quit Noo")
+            alert.runModal()
+            
+            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+            NSWorkspace.shared.open(url)
+            
+            NSApp.terminate(nil)
+            return
+        }
+        
+        // The tap can be disabled or invalidated without us receiving any callback (e.g. after sleep/wake).
+        // Check its health periodically and on wake.
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(ensureEventTapIsHealthy),
+            name: NSWorkspace.didWakeNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(ensureEventTapIsHealthy),
+            name: NSWorkspace.sessionDidBecomeActiveNotification,
+            object: nil
+        )
+        
+        let timer = Timer(timeInterval: 5, target: self, selector: #selector(ensureEventTapIsHealthy), userInfo: nil, repeats: true)
+        timer.tolerance = 1
+        RunLoop.current.add(timer, forMode: .common)
+        healthCheckTimer = timer
+    }
+    
+    func createEventTap() -> Bool {
+        if let source = eventLoop {
+            CFRunLoopRemoveSource(CFRunLoopGetCurrent(), source, CFRunLoopMode.commonModes)
+            eventLoop = nil
+        }
+        if let tap = eventTap {
+            CFMachPortInvalidate(tap)
+            eventTap = nil
+        }
+        
         eventTap = CGEvent.tapCreate(
             tap: CGEventTapLocation.cghidEventTap,
             place: CGEventTapPlacement.headInsertEventTap,
@@ -73,26 +121,38 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             callback: eventCallback,
             userInfo: nil)
         
-        if eventTap == nil {
-            NSLog("Unable to invoke CGEvent.tapCreate. Please enable Accessibility for Noo.app");
-            let alert = NSAlert()
-            alert.messageText = "Accessibility is off"
-            alert.informativeText = "Please grant Accessibility and start Noo again."
-            alert.alertStyle = .warning
-            alert.addButton(withTitle: "Open the Accessibility setting and quit Noo")
-            alert.runModal()
-            
-            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-            NSWorkspace.shared.open(url)
-            
-            NSApp.terminate(nil)
+        guard let tap = eventTap else { return false }
+        
+        eventLoop = CFMachPortCreateRunLoopSource(nil, tap, 0)
+        CFRunLoopAddSource(CFRunLoopGetCurrent(), eventLoop!, CFRunLoopMode.commonModes)
+        
+        CGEvent.tapEnable(tap: tap, enable: true);
+        return true
+    }
+    
+    @objc func ensureEventTapIsHealthy() {
+        // This check used to run on every event, which is slow enough to make macOS disable the tap by timeout.
+        if !AXIsProcessTrusted() {
+            healthCheckTimer?.invalidate()
+            handleAccessibilityRevoked()
             return
         }
         
-        eventLoop = CFMachPortCreateRunLoopSource(nil, eventTap!, 0)
-        CFRunLoopAddSource(CFRunLoopGetCurrent(), eventLoop!, CFRunLoopMode.commonModes)
+        // A stuck finger count would make Noo ignore 3/4/5-finger gestures.
+        if currentFingerCount != 0 && Date().timeIntervalSince(currentFingerCountSetAt) > FINGER_COUNT_STALE_INTERVAL {
+            resetFingerCount()
+        }
         
-        CGEvent.tapEnable(tap: eventTap!, enable: true);
+        guard let tap = eventTap, CFMachPortIsValid(tap) else {
+            NSLog("Noo's event tap is invalid. Recreating it.")
+            _ = createEventTap()
+            return
+        }
+        
+        if !CGEvent.tapIsEnabled(tap: tap) {
+            NSLog("Noo's event tap is disabled. Re-enabling it.")
+            CGEvent.tapEnable(tap: tap, enable: true)
+        }
     }
     
     func setupStatusItem() {

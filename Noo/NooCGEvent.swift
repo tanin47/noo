@@ -35,7 +35,7 @@ class NooCGEvent: NooCGEventBase {
 }
 
 public protocol NooNSEventBase {
-    init(cgEvent: CGEvent);
+    init?(cgEvent: CGEvent);
     var type: NSEvent.EventType { get };
     var buttonNumber: Int { get };
     func touches(matching phase: NSTouch.Phase, in view: NSView?) -> Set<NSTouch>;
@@ -43,8 +43,9 @@ public protocol NooNSEventBase {
 
 class NooNSEvent: NooNSEventBase {
     let event: NSEvent
-    required init(cgEvent: CGEvent) {
-        event = NSEvent.init(cgEvent: cgEvent)!
+    required init?(cgEvent: CGEvent) {
+        guard let e = NSEvent.init(cgEvent: cgEvent) else { return nil }
+        event = e
     }
     
     var type: NSEvent.EventType {
