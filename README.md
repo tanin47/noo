@@ -29,6 +29,9 @@ Noo needs access to the accessbility feature. You can grant it under "Security &
 Testing
 --------
 
+See [DEVELOP.md](./DEVELOP.md) for the automated tests, CI and releasing. Before a release, also check by hand:
+
+
 - Test Ctrl + Up Arrow for Mission Control
 - Test Option + C that types ç
 - Test Cmd + C that copies text
